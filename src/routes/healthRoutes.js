@@ -8,7 +8,7 @@ import logger from '../utils/logger.js';
  * @desc    Health check endpoint
  * @access  Public
  */
-router.get('/health', (req, res) => {
+router.get('/', (req, res) => {
   const healthCheck = {
     status: 'OK',
     timestamp: new Date().toISOString(),
@@ -34,7 +34,7 @@ router.get('/health', (req, res) => {
  * @desc    Readiness check endpoint
  * @access  Public
  */
-router.get('/health/ready', (req, res) => {
+router.get('/ready', (req, res) => {
   // Add any readiness checks here (database connections, external services, etc.)
   const readinessCheck = {
     status: 'READY',
@@ -53,7 +53,7 @@ router.get('/health/ready', (req, res) => {
  * @desc    Liveness check endpoint
  * @access  Public
  */
-router.get('/health/live', (req, res) => {
+router.get('/live', (req, res) => {
   const livenessCheck = {
     status: 'ALIVE',
     timestamp: new Date().toISOString(),

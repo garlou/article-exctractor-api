@@ -33,6 +33,13 @@ const extractArticle = async (url, parserOptions = {}, requestOptions = {}) => {
   try {
     logger.info('Starting article extraction', { url });
 
+    // Basic URL validation
+    try {
+      new URL(url);
+    } catch (urlError) {
+      throw new Error(`Invalid URL format: ${url}`);
+    }
+
     // Create request options with timeout and proxy
     const options = {
       signal: AbortSignal.timeout(config.request.timeout),
@@ -45,15 +52,52 @@ const extractArticle = async (url, parserOptions = {}, requestOptions = {}) => {
       options.agent = proxyAgent;
     }
 
+    // Add some basic headers to avoid blocking
+    options.headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'en-US,en;q=0.9',
+      'Accept-Encoding': 'gzip, deflate, br',
+      'Connection': 'keep-alive',
+      ...options.headers
+    };
+
+    logger.info('Request options prepared', {
+      url,
+      hasAgent: !!options.agent,
+      hasHeaders: !!options.headers,
+      timeout: config.request.timeout
+    });
+
     // Extract article
     const result = await extract(url, parserOptions, options);
 
     const duration = Date.now() - startTime;
+
+    // Debug logging to see what we're getting back
     logger.info('Article extraction completed', {
       url,
       duration: `${duration}ms`,
-      success: !!result?.content
+      success: !!result?.content,
+      resultKeys: result ? Object.keys(result) : 'null',
+      hasContent: !!result?.content,
+      contentLength: result?.content ? result.content.length : 0,
+      title: result?.title || 'no title',
+      description: result?.description || 'no description'
     });
+
+    // Check if we got a valid result
+    if (!result || !result.content || result.content.trim().length === 0) {
+      logger.warn('Article extraction returned empty or invalid result', {
+        url,
+        result: result,
+        hasResult: !!result,
+        hasContent: !!result?.content,
+        contentLength: result?.content ? result.content.length : 0
+      });
+
+      throw new Error('No article content could be extracted from the provided URL');
+    }
 
     return {
       success: true,

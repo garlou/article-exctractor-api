@@ -1,8 +1,8 @@
 # Multi-stage build for production-ready Docker container
 FROM node:18-alpine AS base
 
-# Install dumb-init for proper signal handling
-RUN apk add --no-cache dumb-init
+# Install dumb-init, bash, and wget for proper signal handling and health checks
+RUN apk add --no-cache dumb-init bash wget
 
 # Create app directory
 WORKDIR /app
@@ -42,7 +42,7 @@ EXPOSE 3000
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })"
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
 
 # Start the application
 ENTRYPOINT ["dumb-init", "--"]

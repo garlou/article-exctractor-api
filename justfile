@@ -12,19 +12,19 @@ stop:
 
 # Deploy
 setup:
-  KAMAL_REGISTRY_PASSWORD=`grep -i '^KAMAL_REGISTRY_PASSWORD=' secrets.env | cut -d '=' -f2` kamal setup
+  kamal setup -d hel
 
 setup-hel:
-  KAMAL_REGISTRY_PASSWORD=`grep -i '^KAMAL_REGISTRY_PASSWORD=' secrets.env | cut -d '=' -f2` kamal setup -d hel
+  kamal setup -d hel
 
 deploy:
-  KAMAL_REGISTRY_PASSWORD=`grep -i '^KAMAL_REGISTRY_PASSWORD=' secrets.env | cut -d '=' -f2` kamal deploy
+  kamal deploy -d hel
 
 deploy-hel:
-  KAMAL_REGISTRY_PASSWORD=`grep -i '^KAMAL_REGISTRY_PASSWORD=' secrets.env | cut -d '=' -f2` kamal deploy -d hel
+  kamal deploy -d hel
 
 ssh:
-  kamal app exec -i bash
+  kamal app exec -i bash -d hel
 
 logs:
   kamal app logs -f

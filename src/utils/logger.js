@@ -45,13 +45,13 @@ const logger = winston.createLogger({
 });
 
 // If we're not in production, log to the console as well
-if (config.server.env !== 'production') {
-  logger.add(new winston.transports.Console({
-    format: winston.format.combine(
-      winston.format.colorize(),
-      winston.format.simple()
-    )
-  }));
-}
+// if (config.server.env !== 'production') {
+logger.add(new winston.transports.Console({
+  format: winston.format.combine(
+    winston.format.colorize(),
+    winston.format.simple()
+  )
+}));
+// }
 
 export default logger;
