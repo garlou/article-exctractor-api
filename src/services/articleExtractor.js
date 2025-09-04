@@ -1,5 +1,6 @@
 import { extract, extractFromHtml } from '@extractus/article-extractor';
 import { HttpsProxyAgent } from 'https-proxy-agent';
+import axios from 'axios';
 import config from '../config/index.js';
 import logger from '../utils/logger.js';
 
@@ -22,6 +23,53 @@ const createProxyAgent = () => {
   }
 
   return new HttpsProxyAgent(proxyUrl);
+};
+
+/**
+ * Fallback function to fetch HTML using axios
+ */
+const fetchHtmlWithAxios = async (url, options = {}) => {
+  const axiosConfig = {
+    method: 'GET',
+    url: url,
+    timeout: config.request.timeout,
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8',
+      'Accept-Language': 'en-US,en;q=0.9',
+      'Accept-Encoding': 'gzip, deflate, br',
+      'Connection': 'keep-alive',
+      'Upgrade-Insecure-Requests': '1',
+      'Sec-Fetch-Dest': 'document',
+      'Sec-Fetch-Mode': 'navigate',
+      'Sec-Fetch-Site': 'none',
+      'Cache-Control': 'no-cache',
+      ...options.headers
+    },
+    // Add proxy if configured
+    ...(options.agent && { httpsAgent: options.agent }),
+    // Handle redirects
+    maxRedirects: 5,
+    // Validate status
+    validateStatus: (status) => status >= 200 && status < 300
+  };
+
+  logger.info('Fetching HTML with axios', {
+    url,
+    hasAgent: !!options.agent,
+    timeout: axiosConfig.timeout
+  });
+
+  const response = await axios(axiosConfig);
+
+  logger.info('HTML fetched successfully with axios', {
+    url,
+    status: response.status,
+    contentLength: response.data.length,
+    contentType: response.headers['content-type']
+  });
+
+  return response.data;
 };
 
 /**
@@ -69,8 +117,34 @@ const extractArticle = async (url, parserOptions = {}, requestOptions = {}) => {
       timeout: config.request.timeout
     });
 
-    // Extract article
-    const result = await extract(url, parserOptions, options);
+    // Try direct extraction first
+    let result;
+    try {
+      logger.info('Attempting direct extraction with @extractus/article-extractor', { url });
+      result = await extract(url, parserOptions, options);
+      logger.info('Direct extraction succeeded', { url });
+    } catch (directError) {
+      logger.warn('Direct extraction failed, trying axios fallback', {
+        url,
+        error: directError.message,
+        errorCode: directError.code
+      });
+
+      // Fallback: fetch HTML with axios, then extract
+      try {
+        const html = await fetchHtmlWithAxios(url, options);
+        result = await extractFromHtml(html, url, parserOptions);
+        logger.info('Axios fallback extraction succeeded', { url });
+      } catch (fallbackError) {
+        logger.error('Both direct extraction and axios fallback failed', {
+          url,
+          directError: directError.message,
+          fallbackError: fallbackError.message
+        });
+        // Re-throw the original error
+        throw directError;
+      }
+    }
 
     const duration = Date.now() - startTime;
 
