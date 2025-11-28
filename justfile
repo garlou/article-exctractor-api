@@ -12,13 +12,13 @@ stop:
 
 # Deploy
 setup:
-  kamal setup -d hel
+  kamal setup -d vpn
 
 setup-hel:
   kamal setup -d hel
 
 deploy:
-  kamal deploy -d hel
+  kamal deploy -d vpn
 
 deploy-hel:
   kamal deploy -d hel
